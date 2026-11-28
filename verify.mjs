@@ -477,7 +477,8 @@ export function checkStatic({ paymentPayload, paymentRequirements, now, allowExp
   if (canonicalJson(paymentPayload.accepted) !== canonicalJson(req)) return bad('invalid_exact_dogecoin_requirements_mismatch');
   const { amount, extra } = r;
   if (!allowExpired) {
-    if (now >= extra.validBefore) return bad('invalid_exact_dogecoin_expired');
+    // Spec: refuse after validBefore. The timestamp itself is still inside the window.
+    if (now > extra.validBefore) return bad('invalid_exact_dogecoin_expired');
     if (extra.validBefore > now + req.maxTimeoutSeconds + POLICY.CLOCK_SKEW_SECONDS) return bad('invalid_payment_requirements');
   }
   const hex = paymentPayload.payload?.transaction;
