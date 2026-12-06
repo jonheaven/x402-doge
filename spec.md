@@ -16,7 +16,7 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 
 x402 lets an HTTP server answer `402 Payment Required` with machine-readable payment terms. The client pays and retries, and a facilitator checks and settles the payment. This document defines how the x402 v2 `exact` scheme works when the network is Dogecoin and the asset is DOGE.
 
-The client builds a normal Dogecoin transaction that pays exactly `amount` koinu to `payTo`. It carries one `OP_RETURN` output that binds it to the server's per-request `nonce`. The client signs it with its wallet (Dojak, MyDoge, or any wallet that signs PSBTs or raw transactions) and sends the signed raw transaction in the `PAYMENT-SIGNATURE` header. The facilitator checks it against Dogecoin Core and broadcasts it. The resource is served on mempool acceptance (0-conf) or after `minConfirmations`.
+The client builds a normal Dogecoin transaction that pays exactly `amount` koinu to `payTo`. It carries one `OP_RETURN` output that binds it to the server's per-request `nonce`. The client signs it with its wallet (Wow, MyDoge, or any wallet that signs PSBTs or raw transactions) and sends the signed raw transaction in the `PAYMENT-SIGNATURE` header. The facilitator checks it against Dogecoin Core and broadcasts it. The resource is served on mempool acceptance (0-conf) or after `minConfirmations`.
 
 Nothing in this document changes Dogecoin consensus, relay policy, or any inscription or ÐLand/ÐMaps indexer rule. A payment is an ordinary standard transaction.
 
@@ -160,7 +160,7 @@ A facilitator's `POST /verify` MUST apply every rule below, and `POST /settle` M
 11. Binding: exactly one `OP_RETURN` output, of value 0, with script exactly as §6 for `extra.nonce`. A missing one gives `invalid_exact_dogecoin_binding_missing`; any other difference, `invalid_exact_dogecoin_binding_mismatch`.
 12. Recipient: exactly one output whose script equals the `scriptPubKey` of `payTo` (`invalid_exact_dogecoin_recipient_mismatch`), with value **equal** to `amount` (`invalid_exact_dogecoin_amount_mismatch`). Overpayment is not accepted. "Exact" is literal, and it keeps accounting and refunds unambiguous.
 13. Every other output is P2PKH or P2SH with value ≥ 100,000 koinu (`DEFAULT_HARD_DUST_LIMIT`, 0.001 DOGE). Otherwise `invalid_exact_dogecoin_nonstandard`.
-14. Every input's `scriptSig` is exactly `<sig> <pubkey>`, with a minimal push, a DER signature that is strict (BIP66) and low-S, a sighash byte of `0x01` (`SIGHASH_ALL`), and a 33-byte compressed or 65-byte uncompressed public key. Any other sighash gives `invalid_exact_dogecoin_sighash_type`; other shapes give `invalid_exact_dogecoin_unsupported_input`. Version 0.1 supports P2PKH inputs only. This is what Dojak and MyDoge produce. P2SH multisig inputs are left for a later version.
+14. Every input's `scriptSig` is exactly `<sig> <pubkey>`, with a minimal push, a DER signature that is strict (BIP66) and low-S, a sighash byte of `0x01` (`SIGHASH_ALL`), and a 33-byte compressed or 65-byte uncompressed public key. Any other sighash gives `invalid_exact_dogecoin_sighash_type`; other shapes give `invalid_exact_dogecoin_unsupported_input`. Version 0.1 supports P2PKH inputs only. This is what Wow and MyDoge produce. P2SH multisig inputs are left for a later version.
 
 `SIGHASH_ALL` is required because any weaker type lets a third party change outputs or add inputs after signing, and that would break rules 11–13 after verification.
 
@@ -334,7 +334,7 @@ Nothing below is implemented by this document. These are candidate places in the
 | **drok.lol** | per-call or per-token AI usage priced in DOGE, as an alternative to its existing payment path | The existing payment path is unchanged. x402 would be a separate path with its own records. |
 | **doge.watch** | alerting or watch-list API calls above a free quota | basic public pages |
 
-### A.1 Client flow with Dojak / MyDoge
+### A.1 Client flow with Wow / MyDoge
 
 1. `GET` the resource and receive `402` with `PAYMENT-REQUIRED`. Decode it and pick the `accepts[]` entry with `network` = Dogecoin mainnet.
 2. Select confirmed UTXOs: a list from the wallet, or the client's own indexer, filtered to ≥ 1 confirmation and P2PKH.
@@ -343,7 +343,7 @@ Nothing below is implemented by this document. These are candidate places in the
    - outputs: `payTo` for exactly `amount`, the `OP_RETURN` binding from §6, and change ≥ 0.01 DOGE (or fold sub-dust change into the fee);
    - `version = 1` (or 2), `locktime = 0`;
    - fee = `ceil(estimated size × 1,000,000 / 1000)` koinu, at least, assuming ~148 bytes per input and 34 per P2PKH output.
-4. Ask the wallet to sign all inputs with `SIGHASH_ALL`. With Dojak, use its PSBT signing call. With MyDoge, use its `signPsbt`-style request. *Confirm the exact method names and options against each wallet's current API before shipping.* Ask the wallet **not** to broadcast.
+4. Ask the wallet to sign all inputs with `SIGHASH_ALL`. With Wow, use its PSBT signing call. With MyDoge, use its `signPsbt`-style request. *Confirm the exact method names and options against each wallet's current API before shipping.* Ask the wallet **not** to broadcast.
 5. Finalize the PSBT and extract the raw transaction hex, then lowercase it.
 6. Retry the request with `PAYMENT-SIGNATURE: base64(JSON(PaymentPayload))`.
 7. Read `PAYMENT-RESPONSE` for the txid. On `settlement_pending`, poll with backoff until `maxTimeoutSeconds`.

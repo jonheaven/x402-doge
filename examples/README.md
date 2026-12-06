@@ -14,4 +14,4 @@ JSON objects for the `exact` scheme on Dogecoin mainnet (`bip122:1a91e3dace36e2b
 
 **The transaction in `payment-payload.json` is illustrative.** Its structure is real and decodes: version 1, one input with `nSequence = 0xffffffff`, outputs `[0]` 1 DOGE to `payTo`, `[1]` the binding `OP_RETURN 15 78343032 01 3c9e1f0a7b5d4e2f8a6c1b0d9e7f5a34`, `[2]` 4.99 DOGE change, `nLockTime = 0`, 258 bytes, txid `26c42ddc597e60f210f8a15098edff637126a833a980efa5e8fb4662e56d37d9`. The previous output, the public key and the signature are placeholders, so a facilitator rejects it (`invalid_exact_dogecoin_input_missing`, or `invalid_exact_dogecoin_script_invalid`). The addresses are well-formed Base58Check with made-up hashes; nobody holds their keys. Do not send DOGE to them.
 
-Signed vectors from a real testnet payment belong in a top-level `vectors/` directory once one has been made with Dojak or MyDoge.
+Signed vectors from a real testnet payment belong in a top-level `vectors/` directory once one has been made with Wow or MyDoge.

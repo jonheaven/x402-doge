@@ -27,7 +27,7 @@
    }
    ```
 
-2. The client's wallet (for example Dojak or MyDoge) signs an ordinary Dogecoin transaction. It pays exactly `amount` koinu to `payTo` and carries one `OP_RETURN` (`6a 15 "x402" 01 <nonce>`) binding it to this request. The client retries with the signed raw transaction in `PAYMENT-SIGNATURE`.
+2. The client's wallet (for example Wow or MyDoge) signs an ordinary Dogecoin transaction. It pays exactly `amount` koinu to `payTo` and carries one `OP_RETURN` (`6a 15 "x402" 01 <nonce>`) binding it to this request. The client retries with the signed raw transaction in `PAYMENT-SIGNATURE`.
 3. A facilitator backed by its own Dogecoin Core 1.14.x node runs `/verify` and `/settle`. It checks outputs, signatures, fees and dust, claims the nonce and the spent coins so the same payment can't be used twice, broadcasts, and returns the txid in `PAYMENT-RESPONSE`.
 
 Small payments clear on 0-conf, with no RBF signal and confirmed inputs only. Larger ones set `minConfirmations` with `paymentFlow: "upfront"`. Dogecoin blocks are about one minute.
