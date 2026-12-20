@@ -20,7 +20,8 @@ doesn't suit an agent making hundreds of calls at a fraction of a cent each.
 
 This document binds the x402 `batch-settlement` scheme to Dogecoin. The client locks DOGE once in a **Ðrip
 tip tab**: a two-key P2SH output it can take back alone after an expiry block. Each paid request then
-carries a **commitment**: a new tab state, signed by the tab key, that raises the seller's running total.
+carries a signature from the tab key. When the seller's running total on the tab doesn't cover the request,
+it also carries the next tab state, which raises that total.
 No transaction, no fee and no wallet prompt per request. The tab's **closer** settles the newest state on
 chain in one transaction that pays every seller (and anyone else the tab tipped) at once.
 
@@ -33,7 +34,7 @@ ordinary tip-tab tap (tips §5); a settlement is an ordinary tip-tab close (tips
 | --- | --- |
 | Channel | A tip tab: the funding outpoint of a Ðrip v1 P2SH (tips §1). One tab can pay up to 40 receivers. |
 | Deposit | Opening and funding the tab through its closer (tips §4). Out of band for x402: no `deposit` payload here. |
-| Voucher / commitment | A tab state `{ seq, entries, payerSig }` (tips §2, §5) whose entry for `payTo` is the cumulative ceiling. |
+| Voucher / commitment | A request signature by the tab key, plus, when the ceiling must rise, the next tab state `{ seq, entries, payerSig }` (tips §2, §5). The seller's entry in the newest state is the cumulative ceiling. |
 | Claim and settle | The closer's close: one transaction paying every entry of the newest state (tips §6). |
 | Withdraw | Settling (the client asks; the rest returns to it) or, if the closer is gone, the client's refund after `expiry` (tips §4, §6). |
 | Receiver authorizer | The closer. It holds the tab's second key, one key per tab. |
@@ -76,42 +77,54 @@ Unknown `extra` keys MUST be ignored and MUST be echoed unchanged in `accepted`.
 {
   "x402Version": 2,
   "resource": { "url": "https://api.example.com/v1/ask" },
-  "accepted": { "...the chosen PaymentRequirements, echoed unchanged..." },
+  "accepted": { "...the chosen PaymentRequirements..." },
   "payload": {
     "type": "voucher",
     "tab": "A…",
     "closer": "https://doginals.lol",
-    "seq": 12,
-    "entries": [{ "script": "76a914…88ac", "koinu": 1000000 }],
-    "payerSig": "3044…01"
+    "sig": "<128 hex>",
+    "state": {
+      "seq": 12,
+      "entries": [{ "script": "76a914…88ac", "koinu": 2000000 }],
+      "payerSig": "3044…01"
+    }
   }
 }
 ```
 
 - `type` MUST be `"voucher"`. `deposit` and `refund` are not used on Dogecoin (§2).
-- `tab`, `closer`, `seq`, `entries` and `payerSig` are a tip-tab tap (tips §5) without its `note`. `entries` is
-  the whole state, because the signature covers every output. Scripts are lowercase hex, in canonical order.
-- The client MAY send the same commitment for several requests while it covers them (§6).
+- `sig` is the **request signature**: a compact 64-byte ECDSA signature (r ‖ s, lowercase hex, low-S) by the
+  tab key over
+  `hashFields("x402-batch-settlement-v1", [network, tab, payTo, amount, nonce])`. `hashFields` is the tips
+  close-request hash: SHA-256 of each string as a 4-byte big-endian length and its UTF-8 bytes. It ties this
+  one charge to this tab, so nobody else can spend the tab's headroom, even though the closer publishes
+  every state.
+- `state` is present only when the client raises its commitment. It is a tip-tab tap (tips §5) without its
+  `note`: the **whole** next state, because `payerSig` covers every output. Scripts are lowercase hex in
+  canonical order. Without `state`, the request is paid from the closer's newest state.
+- `accepted` MUST equal the server's requirement for this resource. A server that keeps no state MAY take
+  `nonce` and `validBefore` from `accepted.extra` once every other field matches its own price, and
+  `validBefore` is no further ahead than `maxTimeoutSeconds` plus a minute. The facilitator's single
+  charge per `nonce` (§7) is what stops replays.
 - Like every x402 v2 payload, the object travels base64-encoded in the `PAYMENT-SIGNATURE` header.
 
 ## 5. Commitment format
 
-A commitment is valid for a requirement when all of these hold:
+A payment is valid for a requirement when all of these hold:
 
 1. **The tab is real.** The tab's terms, from its closer, hash to `tab`: P2SH of the tips §1 redeem script.
    `closer` is in `extra.closers`. The funding output has at least 1 confirmation, and the closer reports
    the tab open.
-2. **The tab has time left.** The facilitator's chain tip is below `expiry − 2,880 − minBlocksLeft`.
-3. **The state is valid** (tips §2, §3): at most 40 entries, each total at least 1,000,000 koinu, none to
-   `payerPayout`, and `Σ + F(k) ≤ value`.
-4. **`payerSig` verifies** on the state transaction (tips §3) against the tab's `payerPub`.
-5. **It fits the closer's newest state.** Either `seq` is at most the newest accepted `seq` (an earlier or
-   the current state, reused), or `seq` is one more and it is a valid tap on the newest (tips §5: every
-   total kept or raised, the sum strictly larger). States only add, so the newest state pays `payTo` at
-   least what any earlier one does.
-6. **It covers the request.** Let `T` be the `payTo` total in the newest state, counting this commitment if
-   it is one more. Let `charged` be what this seller has already charged the tab (§7). Then
-   `charged + amount ≤ T`.
+2. **The tab has time left.** The closer's chain tip is below `expiry − 2,880 − minBlocksLeft`.
+3. **`sig` verifies** against the tab's `payerPub` (§4).
+4. **Any `state` is the next one.** Its `seq` is the closer's newest `seq + 1` and the closer accepts it as a
+   tap (tips §2, §3, §5: valid, signed, every total kept or raised, the sum strictly larger). A `state` equal
+   to the closer's newest (same `seq` and `payerSig`) counts as already accepted.
+5. **It covers the request.** Let `T` be the `payTo` total in the closer's newest state, after any `state`
+   above. Let `charged` be what this seller has already charged the tab (§7). Then `charged + amount ≤ T`.
+
+The facilitator need not check `payerSig` itself: the closer does that before it accepts a tap, and states
+only add, so the newest state pays `payTo` at least as much as any earlier one.
 
 ## 6. Amounts and the 0.01 DOGE floor
 
@@ -135,12 +148,12 @@ exactly `T`.
 The facilitator keeps `charged` per (`tab`, `payTo`), and a claim per `nonce`. It MAY be the closer itself or
 a separate service that talks to closers. Either way it MUST NOT hold any key that can spend the tab.
 
-- **`/verify`:** checks §5 against the closer's published newest state. A `seq` one higher than the closer's
-  is checked as a tap, without submitting it.
+- **`/verify`:** checks §5 against the closer's published newest state. A `state` is submitted to the closer
+  as a tap: that only commits what the client signed, and it makes the answer final.
 - **`/settle`:** in one atomic step per tab:
   1. claim the `nonce`, or answer `duplicate_settlement`;
   2. re-check §5;
-  3. if `seq` is one higher than the closer's, submit it to the closer as a tap and wait for acceptance;
+  3. submit any `state` not yet accepted to the closer as a tap;
   4. add `amount` to `charged`.
 
   On success it returns:
@@ -161,17 +174,16 @@ a separate service that talks to closers. Either way it MUST NOT hold any key th
 - **Corrective 402:** if the commitment no longer covers the request, the server answers `402` with
   `extra.tab`, `extra.chargedKoinu` and `extra.ceilingKoinu` filled in, and the closer's newest `seq`, so
   the client can sign the next state without guessing.
-- **Flow:** `authorization` (verify → serve → settle) MAY be used, because a commitment is worthless until
-  the closer accepts it and nothing is broadcast. A server that cannot withhold its response SHOULD settle
-  first (`paymentFlow: "upfront"`).
+- **Flow:** settling moves no coins and takes one round trip, so a server SHOULD settle before it serves.
+  Verify → serve → settle also works. In that case a request that fails to settle was served for free.
 
 ## 8. Double-spend prevention
 
 - **On chain:** a tab is one outpoint. Only one transaction can ever spend it.
 - **Between states:** the closer countersigns only its newest accepted state (tips §6). States only add
   (tips §5), so the newest state pays every seller at least as much as any earlier one.
-- **Between requests:** the facilitator charges each `nonce` once, and `charged` never exceeds the seller's
-  total in the closer's newest state.
+- **Between requests:** the facilitator charges each `nonce` once, each charge carries the tab key's
+  signature over that `nonce`, and `charged` never exceeds the seller's total in the closer's newest state.
 - **Across sellers:** sellers on one tab share its `value`. The closer refuses any state that would
   overspend it (tips §3 validity), so one seller's commitment cannot eat another's.
 
@@ -190,7 +202,7 @@ a separate service that talks to closers. Either way it MUST NOT hold any key th
 
 | Party | Trusts | For | Worst case |
 | --- | --- | --- | --- |
-| Client | nobody | — | it pays a seller up to the 0.01 DOGE headroom of §6 for requests it doesn't make. It can't be charged above what it signed. |
+| Client | nobody | — | it pays a seller the unused part of the first 0.01 DOGE (§6). Every charge needs its signature. |
 | Seller | the closers it lists | settling on time with the newest state | the closer closes late, an older state, or not at all. Value then returns to the client, never to the closer, and the published states prove it. The seller loses at most what it served since the state that settled. |
 | Closer | — | — | it holds one key per tab and can only countersign states the client signed |
 
@@ -214,20 +226,18 @@ unchanged where they fit.
 | `invalid_batch_settlement_dogecoin_tab_unfunded` | the funding has no confirmation yet |
 | `invalid_batch_settlement_dogecoin_tab_closed` | settled, settling or refunded |
 | `invalid_batch_settlement_dogecoin_tab_expiring` | fewer than `minBlocksLeft` blocks left (§5.2) |
-| `invalid_batch_settlement_dogecoin_state_invalid` | breaks tips §2 or §3 |
-| `invalid_batch_settlement_dogecoin_signature` | `payerSig` doesn't verify |
-| `invalid_batch_settlement_dogecoin_stale_state` | `seq` more than one past the closer's newest, or a tap that doesn't follow it; answer with a corrective 402 |
+| `invalid_batch_settlement_dogecoin_state_invalid` | the closer refused `state` (tips §2, §3, §5) |
+| `invalid_batch_settlement_dogecoin_signature` | `sig` doesn't verify, or the closer refused `state`'s `payerSig` |
+| `invalid_batch_settlement_dogecoin_stale_state` | `state.seq` is not the closer's newest `seq + 1`; answer with a corrective 402 |
 | `invalid_batch_settlement_dogecoin_insufficient_commitment` | `charged + amount > T`; answer with a corrective 402 |
 | `duplicate_settlement` | the `nonce` is already charged |
 | `unexpected_verify_error` / `unexpected_settle_error` | the closer or the node is unreachable |
 
 ## 12. Security considerations
 
-- **A commitment is a bearer token for headroom.** It doesn't sign the request's `nonce`, so anyone who
-  captures a header can fetch a fresh requirement and spend what is left between `charged` and `T`, with
-  that seller only. They can never raise `T`, which needs the tab key. TLS is REQUIRED. Keeping headroom at
-  the §6 minimum keeps this exposure under 0.01 DOGE per seller. The `nonce` stops the same requirement
-  from being charged twice.
+- **Headroom can't be taken.** Every charge needs the tab key's signature over its `nonce`, `payTo` and
+  `amount`. A captured header is good for that one `nonce` only, and the facilitator charges a `nonce` once.
+  TLS is still REQUIRED, because a captured header can be raced to the facilitator before the request.
 - **The tab key is a hot key for the tab only.** It can sign states, never an ordinary transaction. It can
   never pay out more than the tab holds, or after `expiry`. Agents SHOULD hold it outside the model's context
   and cap spending locally (pydoge `pydoge-mcp`).
@@ -254,7 +264,7 @@ the seven items every network binding must define:
 
 | Item | Section |
 | --- | --- |
-| Commitment format | §4, §5 |
+| Commitment format | §4 |
 | Verification rules | §5, §7 |
 | Storage behavior | §7 |
 | Double-spend prevention | §8 |
@@ -263,3 +273,6 @@ the seven items every network binding must define:
 | Trust model | §10 |
 
 It would go upstream as `scheme_batch_settlement_dogecoin.md`, next to the `exact` proposal (`spec.md` §16).
+
+Reference code (non-normative): [`batch-settlement.mjs`](./batch-settlement.mjs) is a facilitator and seller
+middleware. pydoge's `TipTabs.fetch_paid` and its `pay_and_fetch` MCP tool are the paying side.

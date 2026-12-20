@@ -42,12 +42,21 @@ One transaction per request is too slow and costly for an agent making hundreds 
 - Each request carries a commitment: a new tab state, signed by the tab key, raising the seller's running total. No transaction, no fee, no wallet prompt. Prices can be as low as 1 koinu per call.
 - The tab's closer pays every seller in one transaction when the tab settles. It can't pay anyone the client didn't sign for, or keep anything.
 
+Selling per call takes a few lines:
+
+```js
+import { batchFacilitator, requireBatchPayment } from './batch-settlement.mjs';
+const facilitator = batchFacilitator();
+app.get('/v1/ask', requireBatchPayment({ facilitator, payTo: 'D…', price: 100000, closers: ['https://doginals.lol'] }), handler);
+```
+
 ## Contents
 
 | Path | |
 | --- | --- |
 | [`spec.md`](./spec.md) | The normative spec: networks, requirements, payload, binding, verification, settlement and dedup, fees and dust (Core 1.14.9), failure and refund, error codes, security, non-goals, client and facilitator flows. |
 | [`scheme_batch_settlement_dogecoin.md`](./scheme_batch_settlement_dogecoin.md) | The `batch-settlement` binding (Ðrip tip tabs). |
+| [`batch-settlement.mjs`](./batch-settlement.mjs) | Reference facilitator, seller middleware and `/verify` `/settle` `/supported` handler for it. Node 18+, no dependencies. Tests: `node --test batch-settlement.test.mjs`. The paying side is pydoge's `TipTabs.fetch_paid` and the `pay_and_fetch` MCP tool. |
 | [`verify.mjs`](./verify.mjs) | Reference verifier and settler. Node 18+, no dependencies. Exports `verifyWithCore`, `settleWithCore`, `supportedKinds` and the pure checks. You pass in `rpc(method, params)` for your `dogecoind`. **Untested.** |
 | [`examples/batch-settlement/`](./examples/batch-settlement/) | `batch-settlement` JSON: requirements, a commitment, a settle response and a corrective 402. Illustrative. |
 | [`examples/`](./examples/) | x402 v2 JSON: `PaymentRequired`, `PaymentPayload`, verify and settle bodies and responses, and `/supported`. The addresses and transaction are placeholders, so don't send DOGE to them. |

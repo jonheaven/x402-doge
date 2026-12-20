@@ -23,17 +23,20 @@
     "type": "voucher",
     "tab": "A9xDripTabExampleNotARealAddress1",
     "closer": "https://doginals.lol",
-    "seq": 12,
-    "entries": [
-      {
-        "script": "76a9147b2bcac16c92057b710c86e02a6fced3f48d5b5188ac",
-        "koinu": 2000000
-      },
-      {
-        "script": "76a914a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a188ac",
-        "koinu": 100000000
-      }
-    ],
-    "payerSig": "3044022011111111111111111111111111111111111111111111111111111111111111110220222222222222222222222222222222222222222222222222222222222222222201"
+    "sig": "5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+    "state": {
+      "seq": 12,
+      "entries": [
+        {
+          "script": "76a9147b2bcac16c92057b710c86e02a6fced3f48d5b5188ac",
+          "koinu": 2000000
+        },
+        {
+          "script": "76a914a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a188ac",
+          "koinu": 100000000
+        }
+      ],
+      "payerSig": "3044022011111111111111111111111111111111111111111111111111111111111111110220222222222222222222222222222222222222222222222222222222222222222201"
+    }
   }
 }
