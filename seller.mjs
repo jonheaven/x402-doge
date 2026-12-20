@@ -121,6 +121,7 @@ const ORIGIN = /^https?:\/\/[^/?#\s]+$/i;
 export function loadConfig(raw) {
   const c = { ...raw };
   if (!c.payTo) throw new Error('payTo: your Dogecoin address is required');
+  if (c.sellerWif !== undefined) throw new Error('sellerWif: keep keys out of the config file; set X402_SELLER_WIF in the environment instead');
   if (!Array.isArray(c.closers) || !c.closers.length) throw new Error('closers: list at least one closer, e.g. ["https://doginals.lol"]');
   if (!c.upstream || !ORIGIN.test(String(c.upstream).replace(/\/+$/, ''))) {
     throw new Error('upstream: the origin of your bot, e.g. "http://127.0.0.1:8000"');
@@ -187,7 +188,7 @@ function json(res, status, body) {
  * Builds the request handler (also handy for tests). `fac` is a batchFacilitator; pass
  * `fetch` to stub the upstream.
  */
-export function sellerHandler(config, { facilitator, fetch: doFetch = globalThis.fetch } = {}) {
+export function sellerHandler(config, { facilitator, fetch: doFetch = globalThis.fetch, sellerWif = process.env.X402_SELLER_WIF || undefined } = {}) {
   const c = loadConfig(config);
   const fac = facilitator ?? batchFacilitator({ store: fileBatchStore(c.state) });
   const walls = new Map(
@@ -205,6 +206,7 @@ export function sellerHandler(config, { facilitator, fetch: doFetch = globalThis
         tags: r.tags ?? c.tags,
         discovery: r.input || r.output ? { ...(r.input ? { input: { type: 'http', method: r.method, ...r.input } } : {}), ...(r.output ? { output: r.output } : {}) } : undefined,
         ...(c.publicUrl ? { resourceUrl: (req) => `${c.publicUrl}${req.url}` } : {}),
+        ...(sellerWif ? { sellerWif } : {}),
       }),
     ]),
   );
@@ -295,6 +297,11 @@ export function startSeller(config) {
   server.listen(c.port, c.host, () => {
     console.log(`x402-doge seller on http://${c.host}:${c.port} → ${c.upstream}`);
     for (const r of c.routes) console.log(`  ${r.method} ${r.path}  ${r.price} koinu  → ${c.payTo}`);
+    console.log(
+      process.env.X402_SELLER_WIF
+        ? '  offers are signed with X402_SELLER_WIF (publish its address so bots can pin it)'
+        : '  offers are unsigned: set X402_SELLER_WIF to a key holding no coins so bots can check them',
+    );
     // Listing waits until we answer, since the directory checks our 402 before it lists us.
     if (c.list) setTimeout(() => listRoutes(c), 2_000);
   });

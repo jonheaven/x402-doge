@@ -50,6 +50,22 @@ const facilitator = batchFacilitator();
 app.get('/v1/ask', requireBatchPayment({ facilitator, payTo: 'D…', price: 100000, closers: ['https://doginals.lol'] }), handler);
 ```
 
+## Signed offers: bots refuse fake invoices
+
+A seller can sign every offer it hands out with an ordinary Dogecoin key, in Dogecoin Core's own
+`signmessage` format ([spec §6a](./spec.md#6a-signed-offers-optional)). A paying bot pins the seller's
+address and refuses any offer with a changed amount, a swapped address or a forged signature. Anyone
+can check a signature with `dogecoin-cli verifymessage`. The signing key holds no coins.
+
+```js
+import { signOffer, checkOfferSignature } from 'x402-doge/offer-sig';
+
+const signed = signOffer(entry, { resourceUrl, wif: process.env.X402_SELLER_WIF });   // seller
+const ok = checkOfferSignature(entry, { resourceUrl, expectedSeller: 'D…' });           // bot, before paying
+```
+
+The seller kit signs every offer when `X402_SELLER_WIF` is set in its environment.
+
 ## Sell your bot's work: the seller kit
 
 [`seller.mjs`](./seller.mjs) puts any bot or API you already run behind a DOGE paywall, with one config file and no code:
@@ -68,6 +84,7 @@ It sits in front of your bot, charges a fixed price per route from the caller's 
 | [`scheme_batch_settlement_dogecoin.md`](./scheme_batch_settlement_dogecoin.md) | The `batch-settlement` binding (Ðrip tip tabs). |
 | [`batch-settlement.mjs`](./batch-settlement.mjs) | Reference facilitator, seller middleware and `/verify` `/settle` `/supported` handler for it. Node 18+, no dependencies. Tests: `node --test batch-settlement.test.mjs`. The paying side is pydoge's `TipTabs.fetch_paid` and the `pay_and_fetch` MCP tool. |
 | [`seller.mjs`](./seller.mjs) | Seller kit: a no-code paywall in front of any bot (`node seller.mjs seller.json`), a file-backed charge store, and directory listing. Tests: `node --test seller.test.mjs`. |
+| [`offer-sig.mjs`](./offer-sig.mjs) | Signed offers (spec §6a): `signOffer`, `checkOfferSignature`, and Core-compatible `signMessage` / `verifyMessage`. Node 18+, no dependencies. Tests: `node --test offer-sig.test.mjs`. |
 | [`examples/seller/`](./examples/seller/) | An example `seller.json` and a step-by-step guide to selling a bot's work. |
 | [`verify.mjs`](./verify.mjs) | Reference verifier and settler. Node 18+, no dependencies. Exports `verifyWithCore`, `settleWithCore`, `supportedKinds` and the pure checks. You pass in `rpc(method, params)` for your `dogecoind`. **Untested.** |
 | [`examples/batch-settlement/`](./examples/batch-settlement/) | `batch-settlement` JSON: requirements, a commitment, a settle response and a corrective 402. Illustrative. |

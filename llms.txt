@@ -24,6 +24,12 @@ Status: Draft 0.1.0. The reference verifier is untested and the examples are ill
 - SettleResponse.transaction = "<tab>:<seq>" (commitment id); on-chain settlement happens when the tab closes. Errors invalid_batch_settlement_dogecoin_*.
 - Code: batch-settlement.mjs (batchFacilitator, requireBatchPayment, facilitatorHandler; Node 18+, no deps). Payer: pydoge TipTabs.fetch_paid / pydoge-mcp pay_and_fetch.
 
+## Signed offers (spec §6a, offer-sig.mjs)
+- Optional on any Dogecoin accepts[] entry: extra.seller (P2PKH address of a key holding no coins) + extra.sellerSig (base64 Dogecoin Core signmessage signature).
+- Signed text: "x402-doge-offer-v1:" + canonical JSON (sorted keys, no spaces) of {resource: resource.url, accepted: entry without extra.sellerSig}. Check with `dogecoin-cli verifymessage`.
+- Paying bots pin the seller address outside the model and refuse unsigned, changed or other-signer offers, and offers for a different URL. Facilitators ignore both keys.
+- Seller kit signs when X402_SELLER_WIF is set (never in seller.json). pydoge: check_x402_offer; pydoge-mcp: PYDOGE_X402_SELLERS=host=D….
+
 ## Seller kit (seller.mjs)
 - `node seller.mjs seller.json`: paywall in front of any HTTP bot ("upstream"). routes[] = {method, path (exact or prefix*), price (koinu or "0.001 DOGE"), description?, input?, output?}. Unlisted paths 404. Upstream 5xx/timeout = un-charged + 502.
 - Upstream gets x-x402-payer (tab address) and x-x402-amount (koinu); PAYMENT-SIGNATURE is stripped.

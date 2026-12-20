@@ -20,6 +20,18 @@ yours: the tab's closer pays your `payTo` address when the tab settles.
    checks that it answers `402` with a DOGE price, and lists it. Agents find you through
    `GET https://api.command.dog/discovery/resources` or pydoge-mcp's `find_paid_apis` tool.
 
+## Sign your offers (recommended)
+
+Make a fresh key that will never hold coins, and set its WIF in the environment, never in `seller.json`:
+
+```
+X402_SELLER_WIF=Q… node seller.mjs seller.json
+```
+
+Every 402 then carries `extra.seller` and `extra.sellerSig` (spec §6a). Publish the `seller` address
+on your site or directory listing. Bots that pin it refuse any offer with a changed price, a swapped
+address or a forged signature, even if something between you and them rewrote the 402.
+
 ## Config
 
 | Field | |

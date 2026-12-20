@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Signed offers** (spec §6a, dogespecs ADR-029): sellers may sign each `accepts[]` entry with Dogecoin Core's `signmessage` format (`extra.seller`, `extra.sellerSig`). Bots pin the seller's address and refuse a changed amount, a swapped address or a forged signature. `offer-sig.mjs` (sign, check, Core-compatible `signMessage`/`verifyMessage`, no dependencies), `offer-sig.test.mjs`. `requireBatchPayment({ sellerWif })` and the seller kit (`X402_SELLER_WIF`, never in the config file) sign every offer. Facilitators are unchanged. **Tests not yet run; no Core-produced vector yet.**
 - `seller.mjs`: the seller kit. A no-code paywall in front of any bot or API (`node seller.mjs seller.json`): fixed price per route, unlisted paths 404, failed upstream calls un-charged, charges and nonces kept in a file (`fileBatchStore`), optional one-time listing with a directory. `examples/seller/`, `seller.test.mjs`, `package.json` (bin `x402-doge-seller`). **Not yet run against a live closer.**
 - `requireBatchPayment`: `serviceName`, `tags` and `discovery` options publish x402 Bazaar discovery info (`resource.serviceName`, `resource.tags`, `extensions.bazaar.info`).
 - `batchFacilitator().uncharge(tab, payTo, koinu)`: give back a charge the seller couldn't serve. Charged totals never drop below zero.

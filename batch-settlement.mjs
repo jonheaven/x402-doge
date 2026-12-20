@@ -21,6 +21,7 @@ import {
   memoryClaimStore,
   nonceKey,
 } from './verify.mjs';
+import { signOffer, wifToKey } from './offer-sig.mjs';
 
 export const BATCH_SCHEME = 'batch-settlement';
 export const REQUEST_DOMAIN = 'x402-batch-settlement-v1';
@@ -446,6 +447,8 @@ function send402(res, body) {
  * @param {{input?: object, output?: object}} [o.discovery] x402 Bazaar `extensions.bazaar.info`: how to call
  *   this route (`input: {type: 'http', method, queryParams?, body?}`) and what comes back
  *   (`output: {type: 'json', example?, schema?}`), so agents and directories can list it
+ * @param {string} [o.sellerWif] WIF of the seller's signing key (spec §6a). Each offered entry is then signed,
+ *   so bots can check the price and address came from this seller. Use a key that holds no coins.
  */
 export function requireBatchPayment(o) {
   const fac = typeof o.facilitator === 'string' ? remoteFacilitator(o.facilitator) : o.facilitator;
@@ -453,6 +456,7 @@ export function requireBatchPayment(o) {
   const maxTimeoutSeconds = o.maxTimeoutSeconds ?? 30;
   const closers = o.closers.map(sameOrigin);
   addressToScript(o.payTo, network); // throws early on a bad address
+  if (o.sellerWif) wifToKey(o.sellerWif, network); // and on a bad signing key
 
   const urlOf = (req) => {
     if (o.resourceUrl) return o.resourceUrl(req);
@@ -487,7 +491,7 @@ export function requireBatchPayment(o) {
       ...(o.serviceName ? { serviceName: o.serviceName } : {}),
       ...(o.tags?.length ? { tags: o.tags } : {}),
     },
-    accepts: [...accepts, ...(o.alsoAccept ?? [])],
+    accepts: [...accepts.map((a) => (o.sellerWif ? signOffer(a, { resourceUrl: urlOf(req), wif: o.sellerWif }) : a)), ...(o.alsoAccept ?? [])],
     ...(o.discovery ? { extensions: { bazaar: { info: o.discovery } } } : {}),
   });
 

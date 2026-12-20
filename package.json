@@ -8,10 +8,11 @@
   "bin": { "x402-doge-seller": "./seller.mjs" },
   "exports": {
     "./batch-settlement": "./batch-settlement.mjs",
+    "./offer-sig": "./offer-sig.mjs",
     "./seller": "./seller.mjs",
     "./verify": "./verify.mjs"
   },
-  "files": ["batch-settlement.mjs", "seller.mjs", "verify.mjs", "spec.md", "scheme_batch_settlement_dogecoin.md", "examples", "llms.txt"],
+  "files": ["batch-settlement.mjs", "offer-sig.mjs", "seller.mjs", "verify.mjs", "spec.md", "scheme_batch_settlement_dogecoin.md", "examples", "llms.txt"],
   "scripts": { "test": "node --test" },
   "repository": { "type": "git", "url": "https://github.com/jonheaven/x402-doge" }
 }

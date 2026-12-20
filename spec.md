@@ -74,6 +74,8 @@ Each `accepts[]` entry in a `PaymentRequired` response has the standard v2 field
 | `minConfirmations` | number | no | an integer from 0 to 60. Default `0`. With `≥ 1`, `paymentFlow` MUST be `"upfront"` (§7). |
 | `minFeePerKb` | string | no | the koinu-per-1000-bytes fee floor. Default `"1000000"` (0.01 DOGE/kB). MUST be at least `"100000"` (the 1.14 relay minimum). |
 | `paymentFlow` | string | no | the x402 reserved key: `"authorization"` (default, may be omitted) or `"upfront"`. `"escrow"` is not supported. |
+| `seller` | string | no | the P2PKH address of the key that signed this entry (§6a). |
+| `sellerSig` | string | with `seller` | base64 Dogecoin Core `signmessage` signature over the entry (§6a). |
 
 Unknown `extra` keys MUST be ignored by clients and MUST be preserved byte-for-byte when the client echoes `accepted`.
 
@@ -116,6 +118,53 @@ The transaction MUST contain **exactly one** `OP_RETURN` output. It MUST have va
 This is 23 bytes of script and 21 bytes of data, well under the 80-byte data limit of 1.14 (`MAX_OP_RETURN_RELAY = 83`). Core relays only one `OP_RETURN` per transaction, so a payment cannot also carry another protocol's `OP_RETURN`. That is intended: x402 payments do not double as inscriptions or protocol messages.
 
 The binding ties the signed transaction to one issued requirement. Without it, a server cannot tell a payment for this request from any other transfer of the same size to the same address, and the same transaction could be presented to two requests.
+
+## 6a. Signed offers (optional)
+
+An `accepts[]` entry travels from the seller to the paying wallet or bot through HTTPS, proxies,
+agent frameworks and sometimes a model's context. A signed offer lets the payer check that the price
+and address are the ones the seller issued. It is optional, so every unsigned x402 client and server
+keeps working. It applies to every Dogecoin scheme in this repository (`exact` and `batch-settlement`).
+
+**Signing.** The seller adds `extra.seller`, the P2PKH address of a signing key, then signs this
+UTF-8 message with Dogecoin Core's message format (`signmessage`) and puts the base64 result in
+`extra.sellerSig`:
+
+```
+x402-doge-offer-v1:{canonical JSON of {"resource": <resource.url>, "accepted": <the entry without extra.sellerSig>}}
+```
+
+Canonical JSON means keys sorted at every level, no whitespace, and strings escaped as `JSON.stringify` does.
+The signed text includes `extra.seller`, so it also names its signer, and `resource.url`, so an offer
+for one route can't be replayed on another. Anyone can check it with
+`dogecoin-cli verifymessage <seller> <sellerSig> "<message>"`.
+
+**The signing key.** It SHOULD hold no coins: it only vouches for offers, so a leak costs no money.
+It MAY differ from `payTo` (sellers rotate `payTo`; the signing key stays). Sellers SHOULD publish its
+address where payers already look: their site, an x402 directory listing, or a name record.
+
+**Checking (payer side).** Before paying, a client that knows the seller's address (from config, a
+directory, a name record, or the first offer it accepted) MUST:
+
+1. refuse an entry without `seller` and `sellerSig` (`seller_unsigned`);
+2. recover the signer from `sellerSig` over the message above and refuse unless it equals `extra.seller`
+   (`seller_bad_signature`; this catches a changed amount, address, nonce or route);
+3. refuse unless `extra.seller` is the address it knows (`seller_mismatch`; this catches an attacker who
+   swaps `payTo` and re-signs with its own key).
+
+A client with no known address MAY pay a validly signed entry, but it has only learned that the entry was not
+changed after its signer signed it. Clients SHOULD then remember the signer and treat a later change as
+`seller_mismatch` until their owner approves it.
+
+**Facilitators** ignore both keys: payment verification is unchanged (§8), and `accepted` is still echoed
+unchanged, signature included (§5).
+
+**Receipts.** After paying, a client SHOULD confirm the payment on a node or indexer it trusts: the
+transaction pays `amount` to `payTo` and carries this entry's nonce (§6). A `PAYMENT-RESPONSE` alone is
+the seller's word.
+
+Reference code: [`offer-sig.mjs`](./offer-sig.mjs) (`signOffer`, `checkOfferSignature`, `signMessage`,
+`verifyMessage`), tests in `offer-sig.test.mjs`.
 
 ## 7. Payment flows and confirmation policy
 
@@ -302,6 +351,7 @@ These follow the x402 convention `invalid_exact_<network family>_<reason>`. Core
 - **Signed transaction = bearer instrument.** Anyone who sees the `PAYMENT-SIGNATURE` header can broadcast the transaction, and it pays only `payTo`, which is the intended effect. TLS is REQUIRED. Servers MUST NOT log the header to places readable by third parties before settlement.
 - **Facilitator trust.** The facilitator cannot redirect funds, since outputs are signed with `SIGHASH_ALL`. It can, however, broadcast a payment for which the resource was not served. Payers trust the resource server and facilitator not to settle without delivering, as with every x402 scheme. Self-hosting the facilitator next to the resource server (Appendix A) removes the third party.
 - **Wallet prompts.** Wallets SHOULD show the payer the `payTo`, `amount`, fee, and `resource.url`, and SHOULD warn when the `payTo` output is not the largest non-change output.
+- **Tampered offers.** Anything between the seller and the payer (a proxy, an agent framework, a prompt-injected model) can change `amount` or `payTo` in an unsigned offer. Signed offers (§6a) let a bot refuse those; bots SHOULD pin each seller's address.
 - **Node trust.** All checks in §8.3 trust the facilitator's own Dogecoin Core node. It MUST be a fully validating node the operator controls, not a public RPC.
 - **Fee sniping and pinning.** These are not relevant at 0-conf because replacement is refused. For `minConfirmations ≥ 1` with RBF allowed, a payer can replace with a higher fee to a different recipient before confirmation; the depth check then fails and `settlement_pending` turns into a timeout. No goods are delivered.
 - **Denial of service.** `/verify` costs two RPCs per input. Facilitators SHOULD rate-limit per IP and cap inputs (100 here).
