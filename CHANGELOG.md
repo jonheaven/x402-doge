@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `seller.mjs`: the seller kit. A no-code paywall in front of any bot or API (`node seller.mjs seller.json`): fixed price per route, unlisted paths 404, failed upstream calls un-charged, charges and nonces kept in a file (`fileBatchStore`), optional one-time listing with a directory. `examples/seller/`, `seller.test.mjs`, `package.json` (bin `x402-doge-seller`). **Not yet run against a live closer.**
+- `requireBatchPayment`: `serviceName`, `tags` and `discovery` options publish x402 Bazaar discovery info (`resource.serviceName`, `resource.tags`, `extensions.bazaar.info`).
+- `batchFacilitator().uncharge(tab, payTo, koinu)`: give back a charge the seller couldn't serve. Charged totals never drop below zero.
 - `scheme_batch_settlement_dogecoin.md`: the x402 `batch-settlement` scheme on Dogecoin. Each call is paid from a prepaid Ðrip tip tab by a request signature, plus the next tab state when the seller's total must rise. Requests cost from 1 koinu. The tab settles once.
 - `batch-settlement.mjs`: dependency-free reference facilitator (`batchFacilitator`), seller middleware (`requireBatchPayment`) and `/verify` `/settle` `/supported` handler. **Not yet run against a live closer.**
 - `batch-settlement.test.mjs`: `node --test` suite against a fake closer.

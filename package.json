@@ -1,0 +1,17 @@
+{
+  "name": "x402-doge",
+  "version": "0.2.0-draft",
+  "description": "x402 payments on Dogecoin: spec, reference facilitator, and a seller kit that puts any bot behind a DOGE paywall.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "bin": { "x402-doge-seller": "./seller.mjs" },
+  "exports": {
+    "./batch-settlement": "./batch-settlement.mjs",
+    "./seller": "./seller.mjs",
+    "./verify": "./verify.mjs"
+  },
+  "files": ["batch-settlement.mjs", "seller.mjs", "verify.mjs", "spec.md", "scheme_batch_settlement_dogecoin.md", "examples", "llms.txt"],
+  "scripts": { "test": "node --test" },
+  "repository": { "type": "git", "url": "https://github.com/jonheaven/x402-doge" }
+}

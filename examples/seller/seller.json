@@ -1,0 +1,32 @@
+{
+  "serviceName": "Shibe Answers",
+  "description": "A Dogecoin trivia bot. One answer per call.",
+  "tags": ["ai", "dogecoin", "trivia"],
+  "payTo": "DGNN7aN63MPcjnn5esF1RhKSmFbFDgcSbb",
+  "closers": ["https://doginals.lol"],
+  "upstream": "http://127.0.0.1:8000",
+  "port": 4020,
+  "publicUrl": "https://answers.example.com",
+  "state": "x402-seller-state.json",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/v1/ask",
+      "price": "0.001 DOGE",
+      "description": "Ask the trivia bot one question",
+      "mimeType": "application/json",
+      "input": { "queryParams": { "q": "What block height did Dogecoin launch at?" } },
+      "output": { "type": "json", "example": { "answer": "Block 0, on 6 December 2013." } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/draw",
+      "price": "0.05 DOGE",
+      "description": "Draw a pixel shibe from a prompt (PNG)",
+      "mimeType": "image/png",
+      "input": { "bodyType": "json", "body": { "prompt": "a shibe in a space helmet" } },
+      "output": { "type": "binary" }
+    }
+  ],
+  "list": { "directory": "https://api.command.dog" }
+}

@@ -18,3 +18,7 @@ npm-debug.log*
 .env.*
 *.wif
 *.key
+
+# Seller kit state (charges + spent nonces)
+x402-seller-state.json
+x402-seller-state.json.tmp

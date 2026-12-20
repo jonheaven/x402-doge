@@ -208,9 +208,11 @@ export function memoryBatchStore() {
     async charged(tab, payTo) {
       return charged.get(`${tab}|${payTo}`) ?? 0n;
     },
+    /** `koinu` may be negative (an un-charge); the total never drops below zero. */
     async add(tab, payTo, koinu) {
       const k = `${tab}|${payTo}`;
-      charged.set(k, (charged.get(k) ?? 0n) + BigInt(koinu));
+      const next = (charged.get(k) ?? 0n) + BigInt(koinu);
+      charged.set(k, next > 0n ? next : 0n);
     },
     async isClaimed(key, now) {
       return (await claims.get(key, now)) !== undefined;
@@ -383,6 +385,16 @@ export function batchFacilitator(o = {}) {
       });
     },
 
+    /**
+     * Give back a charge the seller could not serve (its handler failed), so the headroom
+     * returns to the client. Only call it for a request this facilitator settled.
+     */
+    async uncharge(tab, payTo, koinu) {
+      const k = BigInt(koinu);
+      if (k <= 0n) return;
+      await withLock(String(tab), () => store.add(String(tab), String(payTo), -k));
+    },
+
     supported() {
       return { kinds: Object.keys(NETWORKS).map((network) => ({ x402Version: 2, scheme: BATCH_SCHEME, network })), extensions: [] };
     },
@@ -429,6 +441,11 @@ function send402(res, body) {
  * @param {string} [o.mimeType]
  * @param {object[]} [o.alsoAccept] other `accepts[]` entries to advertise (e.g. an `exact` one); not handled here
  * @param {(req) => string} [o.resourceUrl]
+ * @param {string} [o.serviceName] short name shown in directories (x402 Bazaar `resource.serviceName`)
+ * @param {string[]} [o.tags] directory tags (`resource.tags`)
+ * @param {{input?: object, output?: object}} [o.discovery] x402 Bazaar `extensions.bazaar.info`: how to call
+ *   this route (`input: {type: 'http', method, queryParams?, body?}`) and what comes back
+ *   (`output: {type: 'json', example?, schema?}`), so agents and directories can list it
  */
 export function requireBatchPayment(o) {
   const fac = typeof o.facilitator === 'string' ? remoteFacilitator(o.facilitator) : o.facilitator;
@@ -463,8 +480,15 @@ export function requireBatchPayment(o) {
   const required = (req, error, accepts) => ({
     x402Version: 2,
     error,
-    resource: { url: urlOf(req), ...(o.description ? { description: o.description } : {}), ...(o.mimeType ? { mimeType: o.mimeType } : {}) },
+    resource: {
+      url: urlOf(req),
+      ...(o.description ? { description: o.description } : {}),
+      ...(o.mimeType ? { mimeType: o.mimeType } : {}),
+      ...(o.serviceName ? { serviceName: o.serviceName } : {}),
+      ...(o.tags?.length ? { tags: o.tags } : {}),
+    },
     accepts: [...accepts, ...(o.alsoAccept ?? [])],
+    ...(o.discovery ? { extensions: { bazaar: { info: o.discovery } } } : {}),
   });
 
   return async function batchPaywall(req, res, next) {

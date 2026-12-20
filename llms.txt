@@ -24,10 +24,17 @@ Status: Draft 0.1.0. The reference verifier is untested and the examples are ill
 - SettleResponse.transaction = "<tab>:<seq>" (commitment id); on-chain settlement happens when the tab closes. Errors invalid_batch_settlement_dogecoin_*.
 - Code: batch-settlement.mjs (batchFacilitator, requireBatchPayment, facilitatorHandler; Node 18+, no deps). Payer: pydoge TipTabs.fetch_paid / pydoge-mcp pay_and_fetch.
 
+## Seller kit (seller.mjs)
+- `node seller.mjs seller.json`: paywall in front of any HTTP bot ("upstream"). routes[] = {method, path (exact or prefix*), price (koinu or "0.001 DOGE"), description?, input?, output?}. Unlisted paths 404. Upstream 5xx/timeout = un-charged + 502.
+- Upstream gets x-x402-payer (tab address) and x-x402-amount (koinu); PAYMENT-SIGNATURE is stripped.
+- Discovery: 402 carries x402 Bazaar fields (resource.serviceName, resource.tags, extensions.bazaar.info.{input,output}). Optional list.directory: POST {url, method} to <directory>/v1/x402/resources once at start; the directory lists only routes whose own 402 offers DOGE.
+- Directory reads: GET https://api.command.dog/discovery/resources (Bazaar shape: {x402Version, items[], pagination}) or /v1/x402/resources?q=.
+
 ## Files
 - spec.md — normative spec (sections 1-16, appendices)
 - scheme_batch_settlement_dogecoin.md — batch-settlement binding (Ðrip tip tabs)
 - batch-settlement.mjs — reference facilitator + seller middleware; batch-settlement.test.mjs — node --test suite
+- seller.mjs — seller kit (no-code paywall, fileBatchStore, listRoutes); seller.test.mjs; examples/seller/
 - verify.mjs — reference verifier/settler (Node 18+, no deps): verifyWithCore, settleWithCore, supportedKinds, checkStatic, checkWithPrevouts, decodeTransaction
 - examples/*.json — PaymentRequired, PaymentPayload, verify/settle requests and responses, /supported
 
