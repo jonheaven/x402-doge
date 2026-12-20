@@ -16,10 +16,17 @@ Status: Draft 0.1.0. The reference verifier is untested and the examples are ill
 - The facilitator broadcasts (facilitator-submitted family); the payer pays the fee; the replay primitive is the spent outpoints plus the nonce; dedup on nonce + outpoints before broadcast.
 - Settle errors: settlement_pending (with txid), duplicate_settlement, invalid_transaction_state; scheme errors are invalid_exact_dogecoin_*.
 
+## batch-settlement (scheme_batch_settlement_dogecoin.md)
+- x402 batch-settlement scheme bound to Dogecoin: the client prepays a Ðrip tip tab (dogespecs drip/tips.md, ADR-023); each request carries a commitment = tab state {type:"voucher", tab, closer, seq, entries, payerSig}; the closer settles the newest state in one tx paying every seller.
+- amount >= 1 koinu per request; each seller's running total on the tab >= 1000000 koinu (client signs max(charged+amount, 1000000)).
+- extra: nonce, validBefore, closers[] (required), minBlocksLeft (default 60); corrective 402 adds tab, chargedKoinu, ceilingKoinu, seq.
+- SettleResponse.transaction = "<tab>:<seq>" (commitment id); on-chain settlement happens when the tab closes. Errors invalid_batch_settlement_dogecoin_*.
+
 ## Files
 - spec.md — normative spec (sections 1-16, appendices)
+- scheme_batch_settlement_dogecoin.md — batch-settlement binding (Ðrip tip tabs)
 - verify.mjs — reference verifier/settler (Node 18+, no deps): verifyWithCore, settleWithCore, supportedKinds, checkStatic, checkWithPrevouts, decodeTransaction
 - examples/*.json — PaymentRequired, PaymentPayload, verify/settle requests and responses, /supported
 
 ## Out of scope
-- ÐMaps/ÐLand consensus (https://github.com/jonheaven/dmaps), on-chain games, DRC-20/tokens, custody, upto scheme, escrow flow, Dogecoin consensus changes
+- ÐMaps/ÐLand consensus (https://github.com/jonheaven/dmaps), on-chain games, DRC-20/tokens, custody, upto scheme, escrow flow (batch-settlement is the separate tab binding), Dogecoin consensus changes

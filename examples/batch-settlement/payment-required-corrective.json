@@ -1,0 +1,31 @@
+{
+  "x402Version": 2,
+  "error": "invalid_batch_settlement_dogecoin_insufficient_commitment",
+  "resource": {
+    "url": "https://api.example.com/v1/ask",
+    "description": "Example paid call: one AI answer for 0.001 DOGE",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "batch-settlement",
+      "network": "bip122:1a91e3dace36e2be3bf030a65679fe82",
+      "amount": "100000",
+      "asset": "DOGE",
+      "payTo": "DGNN7aN63MPcjnn5esF1RhKSmFbFDgcSbb",
+      "maxTimeoutSeconds": 30,
+      "extra": {
+        "nonce": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+        "validBefore": "1794936720",
+        "closers": [
+          "https://doginals.lol"
+        ],
+        "minBlocksLeft": 60,
+        "tab": "A9xDripTabExampleNotARealAddress1",
+        "chargedKoinu": "2000000",
+        "ceilingKoinu": "2000000",
+        "seq": 12
+      }
+    }
+  ]
+}

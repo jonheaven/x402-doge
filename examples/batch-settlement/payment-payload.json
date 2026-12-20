@@ -1,0 +1,39 @@
+{
+  "x402Version": 2,
+  "resource": {
+    "url": "https://api.example.com/v1/ask"
+  },
+  "accepted": {
+    "scheme": "batch-settlement",
+    "network": "bip122:1a91e3dace36e2be3bf030a65679fe82",
+    "amount": "100000",
+    "asset": "DOGE",
+    "payTo": "DGNN7aN63MPcjnn5esF1RhKSmFbFDgcSbb",
+    "maxTimeoutSeconds": 30,
+    "extra": {
+      "nonce": "8d2e4c6a0b1f3e5d7c9a2b4d6f8e0a1c",
+      "validBefore": "1794936720",
+      "closers": [
+        "https://doginals.lol"
+      ],
+      "minBlocksLeft": 60
+    }
+  },
+  "payload": {
+    "type": "voucher",
+    "tab": "A9xDripTabExampleNotARealAddress1",
+    "closer": "https://doginals.lol",
+    "seq": 12,
+    "entries": [
+      {
+        "script": "76a9147b2bcac16c92057b710c86e02a6fced3f48d5b5188ac",
+        "koinu": 2000000
+      },
+      {
+        "script": "76a914a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a188ac",
+        "koinu": 100000000
+      }
+    ],
+    "payerSig": "3044022011111111111111111111111111111111111111111111111111111111111111110220222222222222222222222222222222222222222222222222222222222222222201"
+  }
+}

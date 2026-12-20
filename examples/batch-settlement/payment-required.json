@@ -1,0 +1,41 @@
+{
+  "x402Version": 2,
+  "error": "PAYMENT-SIGNATURE header is required",
+  "resource": {
+    "url": "https://api.example.com/v1/ask",
+    "description": "Example paid call: one AI answer for 0.001 DOGE",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "batch-settlement",
+      "network": "bip122:1a91e3dace36e2be3bf030a65679fe82",
+      "amount": "100000",
+      "asset": "DOGE",
+      "payTo": "DGNN7aN63MPcjnn5esF1RhKSmFbFDgcSbb",
+      "maxTimeoutSeconds": 30,
+      "extra": {
+        "nonce": "8d2e4c6a0b1f3e5d7c9a2b4d6f8e0a1c",
+        "validBefore": "1794936720",
+        "closers": [
+          "https://doginals.lol"
+        ],
+        "minBlocksLeft": 60
+      }
+    },
+    {
+      "scheme": "exact",
+      "network": "bip122:1a91e3dace36e2be3bf030a65679fe82",
+      "amount": "1000000",
+      "asset": "DOGE",
+      "payTo": "DGNN7aN63MPcjnn5esF1RhKSmFbFDgcSbb",
+      "maxTimeoutSeconds": 120,
+      "extra": {
+        "assetTransferMethod": "rawTransaction",
+        "nonce": "5b7d9f1e3a2c4e6a8b0d1f3e5a7c9b2d",
+        "validBefore": "1794936720",
+        "minConfirmations": 0
+      }
+    }
+  ]
+}

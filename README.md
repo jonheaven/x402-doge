@@ -1,6 +1,6 @@
 # x402-doge
 
-**x402 payments for Dogecoin.** This defines the x402 v2 `exact` scheme on the Dogecoin (`bip122`) network: a draft spec plus a reference verifier.
+**x402 payments for Dogecoin.** This defines the x402 v2 `exact` scheme on the Dogecoin (`bip122`) network: a draft spec plus a reference verifier. It also binds the `batch-settlement` scheme to Dogecoin, for many small payments from one prepaid tab.
 
 > **Status: Draft 0.1.0.** This is not reviewed by the x402 maintainers. The reference verifier has **not been run or tested** yet, and the example transaction is illustrative. Don't put real money behind this until there are signed testnet vectors.
 
@@ -34,12 +34,22 @@ Small payments clear on 0-conf, with no RBF signal and confirmed inputs only. La
 
 There is no new chain logic, token, custody or bridge. A payment is one standard Dogecoin transaction.
 
+## Many small payments: `batch-settlement`
+
+One transaction per request is too slow and costly for an agent making hundreds of calls. [`scheme_batch_settlement_dogecoin.md`](./scheme_batch_settlement_dogecoin.md) binds x402's `batch-settlement` scheme to Dogecoin using Ðrip tip tabs:
+
+- The client locks DOGE once in a two-key tab it can always take back after expiry.
+- Each request carries a commitment: a new tab state, signed by the tab key, raising the seller's running total. No transaction, no fee, no wallet prompt. Prices can be as low as 1 koinu per call.
+- The tab's closer pays every seller in one transaction when the tab settles. It can't pay anyone the client didn't sign for, or keep anything.
+
 ## Contents
 
 | Path | |
 | --- | --- |
 | [`spec.md`](./spec.md) | The normative spec: networks, requirements, payload, binding, verification, settlement and dedup, fees and dust (Core 1.14.9), failure and refund, error codes, security, non-goals, client and facilitator flows. |
+| [`scheme_batch_settlement_dogecoin.md`](./scheme_batch_settlement_dogecoin.md) | The `batch-settlement` binding (Ðrip tip tabs). |
 | [`verify.mjs`](./verify.mjs) | Reference verifier and settler. Node 18+, no dependencies. Exports `verifyWithCore`, `settleWithCore`, `supportedKinds` and the pure checks. You pass in `rpc(method, params)` for your `dogecoind`. **Untested.** |
+| [`examples/batch-settlement/`](./examples/batch-settlement/) | `batch-settlement` JSON: requirements, a commitment, a settle response and a corrective 402. Illustrative. |
 | [`examples/`](./examples/) | x402 v2 JSON: `PaymentRequired`, `PaymentPayload`, verify and settle bodies and responses, and `/supported`. The addresses and transaction are placeholders, so don't send DOGE to them. |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Version history. |
 

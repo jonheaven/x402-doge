@@ -313,7 +313,7 @@ These follow the x402 convention `invalid_exact_<network family>_<reason>`. Core
 - **Not part of ÐLand / ÐMaps ([github.com/jonheaven/dmaps](https://github.com/jonheaven/dmaps)) or any indexer consensus.** An x402 payment is never an inscription, claim, transfer or protocol message, and indexers MUST NOT interpret the `x402` `OP_RETURN` as one. Paying for an API call never grants, moves or proves a ÐLand parcel. ÐMaps state roots and proofs stay free to read (Appendix A).
 - **Not for casino, ÐLotto or other value games.** Those have their own on-chain rules and payment paths, and they do not use x402.
 - **No token assets.** DRC-20, Doginals, Dunes, and wrapped DOGE on other chains are out of scope. DOGE on other chains is covered by those chains' own `exact` rules.
-- **No custody, balances, channels, or streaming.** Every payment is one on-chain transaction.
+- **No custody, balances, channels, or streaming in `exact`.** Every `exact` payment is one on-chain transaction. Many small payments from one prepaid tab are the separate [`batch-settlement` binding](./scheme_batch_settlement_dogecoin.md).
 - **No `upto` scheme or escrow flow.**
 - **No consensus or relay changes** to Dogecoin.
 

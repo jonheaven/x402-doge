@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "transaction": "A9xDripTabExampleNotARealAddress1:12",
+  "network": "bip122:1a91e3dace36e2be3bf030a65679fe82",
+  "payer": "A9xDripTabExampleNotARealAddress1",
+  "extra": {
+    "chargedKoinu": "1300000",
+    "ceilingKoinu": "2000000",
+    "closer": "https://doginals.lol",
+    "expiry": 6600000
+  }
+}
